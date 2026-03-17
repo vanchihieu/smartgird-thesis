@@ -1,0 +1,146 @@
+services:
+  # ── ML Inference API ──────────────────────────────────────────
+  ml-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: smartgrid-ml-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./experiments/results/models:/app/experiments/results/models
+      - ./data:/app/data
+    environment:
+      - APP_ENV=production
+      - LOG_LEVEL=INFO
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
+      - INFLUXDB_URL=http://influxdb:8086
+    depends_on:
+      - postgres
+      - redis
+      - influxdb
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── Dashboard Backend (NestJS) ────────────────────────────────
+  dashboard-api:
+    build:
+      context: ./dashboard/backend
+      dockerfile: Dockerfile
+    container_name: smartgrid-dashboard-api
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:changeme@postgres:5432/smartgrid_ids
+      - REDIS_URL=redis://redis:6379
+      - ML_API_URL=http://ml-api:8000
+    depends_on:
+      - postgres
+      - redis
+      - ml-api
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── Dashboard Frontend (React) ────────────────────────────────
+  dashboard-ui:
+    build:
+      context: ./dashboard/frontend
+      dockerfile: Dockerfile
+    container_name: smartgrid-dashboard-ui
+    ports:
+      - "3000:80"
+    depends_on:
+      - dashboard-api
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── PostgreSQL ────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: smartgrid-postgres
+    environment:
+      POSTGRES_DB: smartgrid_ids
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── Redis ─────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: smartgrid-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── InfluxDB (time-series sensor data) ───────────────────────
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: smartgrid-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: changeme123
+      DOCKER_INFLUXDB_INIT_ORG: smartgrid-thesis
+      DOCKER_INFLUXDB_INIT_BUCKET: sensor_data
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── Grafana (metrics dashboard) ───────────────────────────────
+  grafana:
+    image: grafana/grafana:10.0.0
+    container_name: smartgrid-grafana
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+  # ── MLflow (experiment tracking) ─────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.8.0
+    container_name: smartgrid-mlflow
+    ports:
+      - "5000:5000"
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri /mlflow
+    volumes:
+      - mlflow_data:/mlflow
+    restart: unless-stopped
+    networks:
+      - smartgrid-net
+
+volumes:
+  postgres_data:
+  redis_data:
+  influxdb_data:
+  grafana_data:
+  mlflow_data:
+
+networks:
+  smartgrid-net:
+    driver: bridge

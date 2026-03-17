@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.env
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoint
+
+# Data (don't commit raw/large datasets)
+data/raw/
+data/processed/*.npy
+data/processed/*.parquet
+data/synthetic/
+
+# Models (large binary files)
+experiments/results/models/*.joblib
+experiments/results/models/*.pt
+experiments/results/models/*.h5
+
+# Logs
+experiments/logs/
+*.log
+
+# Node.js
+node_modules/
+dashboard/backend/dist/
+dashboard/frontend/build/
+dashboard/backend/.env
+dashboard/frontend/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# MLflow
+mlruns/
+
+# Docker
+.docker/
