@@ -123,7 +123,7 @@ curl -X POST http://localhost:8000/api/v1/predict \
 
 ## Tác giả
 
-- **Sinh viên:** _______________
+- **Sinh viên:** Văn Chí Hiếu
 - **GVHD:** _______________
-- **Trường:** _______________
+- **Trường:** Đại học Công nghiệp Thành phố Hồ Chí Minh (IUH)
 - **Năm:** 2025–2026
